@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { RiMenuLine, RiNotificationLine, RiSettingsLine, RiUserLine } from 'react-icons/ri';
+import { RiNotificationLine, RiUserLine } from 'react-icons/ri';
 import Avatar from '/src/assets/images/faces/14.jpg';
 import axios from 'axios';
 
@@ -85,23 +85,23 @@ function Header({ onLogout }: HeaderProps) {
                         <button
                             onClick={toggleNotificationPopup}
                             className="header-link relative"
-                            style={{ 
-                                background: "none", 
-                                border: "none", 
-                                cursor: "pointer", 
-                                display: 'flex', 
+                            style={{
+                                background: "none",
+                                border: "none",
+                                cursor: "pointer",
+                                display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
                                 padding: 0,
                                 margin: 0,
                             }}
                         >
-                            <RiNotificationLine style={{ 
-                                fontSize: "20px", 
+                            <RiNotificationLine style={{
+                                fontSize: "20px",
                                 color: "black",
                             }} />
                             {lowStockItems.length > 0 && (
-                                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-10 h-5 flex items-center justify-center">
+                                <span className="absolute -top-2 -right-2 bg-red-500 text-white text-[10px] rounded-full w-4 h-4 flex items-center justify-center leading-none">
                                     {lowStockItems.length}
                                 </span>
                             )}
@@ -143,14 +143,14 @@ function Header({ onLogout }: HeaderProps) {
                         )}
                     </div>
                     <div className="header-element relative" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '8px', borderRadius: '4px', transition: 'background-color 0.2s ease-in-out' }}>
-                        <a
-                            href="javascript:void(0);"
+                        <button
+                            type="button"
                             className="header-link p-0"
-                            style={{ 
-                                background: "none", 
-                                border: "none", 
-                                cursor: "pointer", 
-                                display: 'flex', 
+                            style={{
+                                background: "none",
+                                border: "none",
+                                cursor: "pointer",
+                                display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
                                 padding: 0,
@@ -170,12 +170,12 @@ function Header({ onLogout }: HeaderProps) {
                                     }}
                                 />
                             ) : (
-                                <RiUserLine style={{ 
-                                    fontSize: "20px", 
+                                <RiUserLine style={{
+                                    fontSize: "20px",
                                     color: "black",
                                 }} />
                             )}
-                        </a>
+                        </button>
                         {isLogoutPopupVisible && (
                             <div
                                 style={{
