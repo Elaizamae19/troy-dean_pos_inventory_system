@@ -1,6 +1,5 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-
 
 interface SidemenuProps {
   onLogout: () => void;
@@ -15,10 +14,7 @@ function Sidemenu({ onLogout }: SidemenuProps) {
   };
 
   return (
-    <aside className="app-sidebar" id="sidebar"  style={{
-               
-            }}
-         >
+    <aside className="app-sidebar" id="sidebar">
       <div className="main-sidebar-header">
         <a href="#" className="header-logo"></a>
       </div>
@@ -29,14 +25,14 @@ function Sidemenu({ onLogout }: SidemenuProps) {
               <a href="#">
                 <center>
                   <img
-                    src="/images/pos-system/troy.png"
+                    src="/images/pos-system/logo1.jpg"
                     className="rounded-full transparent-shadow"
                     style={{ maxHeight: "150px" }}
                     alt="Troy-Dean MotorParts Logo"
                   />
                 </center>
               </a>
-            </li>php
+            </li>
             <li>
               <hr className="mt-3" />
             </li>
@@ -47,19 +43,35 @@ function Sidemenu({ onLogout }: SidemenuProps) {
             {[
               { to: "/dashboard", icon: "bi-speedometer", label: "Dashboard" },
               { to: "/pos", icon: "bi-cash-coin", label: "Buy/Purchase" },
-              { to: "/sales", icon: "bi-cart-fill", label: "Purchase History" },
-              { to: "/inventory", icon: "bi-box-seam", label: "Manage Inventory" },
-              { to: "/supplier", icon: "bi-truck", label: "Manage Suppliers" },
-              { to: "/sales-report", icon: "bi-bar-chart-line", label: "Sales Report" }, // Added Sales Report
+              {
+                to: "/sales",
+                icon: "bi-cart-fill",
+                label: "Transaction History",
+              },
+              {
+                to: "/inventory",
+                icon: "bi-box-seam",
+                label: "Manage Inventory",
+              },
+              { to: "/categories", icon: "bi-tags", label: "Categories" },
+              {
+                to: "/item-damage",
+                icon: "bi-exclamation-triangle",
+                label: "Item Return",
+              },
+              {
+                to: "/sales-report",
+                icon: "bi-bar-chart-line",
+                label: "Sales Report",
+              },
             ].map((item) => (
               <li key={item.to} className="slide">
                 <Link
                   to={item.to}
-                  className={`side-menu__item ${
-                    activeMenu === item.to
-                      ? "bg-blue-200 text-blue-700 font-bold"
-                      : "text-gray-700"
-                  }`}
+                  className={`side-menu__item ${activeMenu === item.to
+                    ? "bg-blue-200 text-blue-700 font-bold"
+                    : "text-gray-700"
+                    }`}
                   onClick={() => handleMenuClick(item.to)}
                 >
                   <i className={`bi ${item.icon} side-menu__icon`}></i>

@@ -4,10 +4,11 @@ import Sidemenu from "../../layouts/sidemenu";
 import { useState, ChangeEvent, FormEvent, useEffect } from "react";
 import axios from "axios";
 
-interface Supplier {
+interface Category {
   id: number;
-  company_name: string;
-  supplier_name: string;
+  name: string;
+  description: string | null;
+  image_path: string | null;
 }
 
 interface InventoryData {
@@ -15,9 +16,9 @@ interface InventoryData {
   category: string;
   quantity: number;
   price: number;
-  supplier_id: number;
   stock_status: string;
   description: string;
+  is_active: boolean;
   image?: File | null;
 }
 
@@ -28,36 +29,26 @@ type FormField = {
   options?: { value: string | number; label: string }[];
 };
 
-const formFields: FormField[] = [
+// Form fields configuration - will be populated dynamically
+const getFormFields = (categories: Category[]): FormField[] => [
   { label: "Product Name", name: "product_name", type: "text" },
   {
     label: "Category",
     name: "category",
     type: "select",
-    options: [
-      "Brake Parts",
-      "Hoses Parts",
-      "Electrical Parts",
-      "Engine Parts",
-      "Body Parts",
-      "Transmission Parts",
-      "Accessories Parts"
-    ].map(cat => ({ value: cat, label: cat }))
+    options: categories.map((cat) => ({ value: cat.name, label: cat.name })),
   },
   { label: "Quantity", name: "quantity", type: "number" },
   { label: "Price", name: "price", type: "number" },
   {
-    label: "Supplier",
-    name: "supplier_id",
-    type: "select",
-    options: [] // Will be populated from API
-  },
-  {
     label: "Stock Status",
     name: "stock_status",
     type: "select",
-    options: ["In Stock", "Out of Stock"].map(status => ({ value: status, label: status }))
-  }
+    options: ["In Stock", "Out of Stock"].map((status) => ({
+      value: status,
+      label: status,
+    })),
+  },
 ];
 
 const initialInventoryData: InventoryData = {
@@ -65,46 +56,52 @@ const initialInventoryData: InventoryData = {
   category: "",
   quantity: 0,
   price: 0,
-  supplier_id: 0,
   stock_status: "",
   description: "",
+  is_active: true,
   image: null,
 };
 
 function Inventory_Registration() {
-  const [inventoryData, setInventoryData] = useState<InventoryData>(initialInventoryData);
+  const [inventoryData, setInventoryData] =
+    useState<InventoryData>(initialInventoryData);
   const [imagePreview, setImagePreview] = useState<string>("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalTitle, setModalTitle] = useState("");
   const [modalMessage, setModalMessage] = useState("");
   const [isSuccessModal, setIsSuccessModal] = useState(false);
-  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
 
   useEffect(() => {
-    const fetchSuppliers = async () => {
+    const fetchData = async () => {
       try {
-        const response = await axios.get('http://localhost:8000/api/suppliers');
-        setSuppliers(response.data);
-        // Update the supplier options in formFields
-        const supplierField = formFields.find(field => field.name === 'supplier_id');
-        if (supplierField) {
-          supplierField.options = response.data.map((supplier: Supplier) => ({
-            value: supplier.id,
-            label: `${supplier.company_name} (${supplier.supplier_name})`
-          }));
-        }
+        const categoriesRes = await axios.get(
+          "http://localhost:8000/api/categories",
+        );
+        setCategories(categoriesRes.data);
       } catch (err) {
-        console.error('Error fetching suppliers:', err);
+        console.error("Error fetching data:", err);
       }
     };
 
-    fetchSuppliers();
-
+    fetchData();
   }, []);
 
-  const handleChange = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+  // Get form fields with current categories
+  const formFields = getFormFields(categories);
+
+  const handleChange = (
+    e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>,
+  ) => {
     const { name, value } = e.target;
     setInventoryData((prevState) => ({ ...prevState, [name]: value }));
+  };
+
+  const handleToggleChange = () => {
+    setInventoryData((prevState) => ({
+      ...prevState,
+      is_active: !prevState.is_active,
+    }));
   };
 
   const handleImageChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -139,16 +136,24 @@ function Inventory_Registration() {
     try {
       const formData = new FormData();
       Object.entries(inventoryData).forEach(([key, value]) => {
-        if (value !== null) {
-          formData.append(key, value as string | Blob);
+        if (value !== null && value !== undefined) {
+          if (key === "is_active") {
+            formData.append(key, value ? "true" : "false");
+          } else {
+            formData.append(key, value as string | Blob);
+          }
         }
       });
 
-      const response = await axios.post('http://localhost:8000/api/inventory', formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
+      const response = await axios.post(
+        "http://localhost:8000/api/inventory",
+        formData,
+        {
+          headers: {
+            "Content-Type": "multipart/form-data",
+          },
         },
-      });
+      );
 
       if (response.status === 201) {
         setIsSuccessModal(true);
@@ -160,18 +165,24 @@ function Inventory_Registration() {
     } catch (err: any) {
       setIsSuccessModal(false);
       setModalTitle("Error!");
-      setModalMessage(err.response?.data?.message || "An error occurred while adding the inventory record");
-      console.error('Submission error:', err);
+      setModalMessage(
+        err.response?.data?.message ||
+        "An error occurred while adding the inventory record",
+      );
+      console.error("Submission error:", err);
     } finally {
-      console.log('Setting success/error modal open state to true', { title: modalTitle, message: modalMessage });
+      console.log("Setting success/error modal open state to true", {
+        title: modalTitle,
+        message: modalMessage,
+      });
       setIsModalOpen(true); // Open success/error modal
     }
   };
 
   return (
     <>
-      <Header onLogout={() => {}} />
-      <Sidemenu onLogout={() => {}} />
+      <Header onLogout={() => { }} />
+      <Sidemenu onLogout={() => { }} />
       <div className="main-content app-content">
         <div className="container-fluid">
           <Breadcrumb
@@ -195,15 +206,26 @@ function Inventory_Registration() {
                         )}
                       </span>
                       <div>
-                        <label className="block font-medium mb-2">Product Image</label>
+                        <label className="block font-medium mb-2">
+                          Product Image
+                        </label>
                         <div className="flex gap-2">
                           <label className="bg-gray-300 text-dark px-4 py-2 rounded cursor-pointer">
                             <i className="bi bi-upload"></i>
                             <span className="px-2">Upload</span>
-                            <input type="file" className="hidden" accept="image/*" onChange={handleImageChange} />
+                            <input
+                              type="file"
+                              className="hidden"
+                              accept="image/*"
+                              onChange={handleImageChange}
+                            />
                           </label>
                           {imagePreview && (
-                            <button type="button" className="bg-gray-300 px-4 py-2 rounded" onClick={handleRemoveImage}>
+                            <button
+                              type="button"
+                              className="bg-gray-300 px-4 py-2 rounded"
+                              onClick={handleRemoveImage}
+                            >
                               <i className="bi bi-trash-fill"></i>
                             </button>
                           )}
@@ -214,7 +236,10 @@ function Inventory_Registration() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {formFields.map(({ label, name, type, options }) => (
                         <div key={name}>
-                          <label className="block font-medium mb-1" htmlFor={name}>
+                          <label
+                            className="block font-medium mb-1"
+                            htmlFor={name}
+                          >
                             {label}
                           </label>
                           {type === "select" ? (
@@ -248,7 +273,10 @@ function Inventory_Registration() {
                     </div>
 
                     <div className="mt-4">
-                      <label className="block font-medium mb-1" htmlFor="description">
+                      <label
+                        className="block font-medium mb-1"
+                        htmlFor="description"
+                      >
                         Product Description
                       </label>
                       <textarea
@@ -262,6 +290,40 @@ function Inventory_Registration() {
                       />
                     </div>
 
+                    {/* Enable in POS Toggle Switch */}
+                    <div className="mt-4">
+                      <label className="block font-medium mb-2">
+                        Enable in POS
+                      </label>
+                      <div className="flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={handleToggleChange}
+                          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${inventoryData.is_active
+                              ? "bg-green-500"
+                              : "bg-gray-300"
+                            }`}
+                        >
+                          <span
+                            className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${inventoryData.is_active
+                                ? "translate-x-6"
+                                : "translate-x-1"
+                              }`}
+                          />
+                        </button>
+                        <span
+                          className={`text-sm font-medium ${inventoryData.is_active ? "text-green-600" : "text-gray-500"}`}
+                        >
+                          {inventoryData.is_active ? "Enabled" : "Disabled"}
+                        </span>
+                        <span className="text-xs text-gray-400">
+                          {inventoryData.is_active
+                            ? "(Item will be visible in Buy/Purchase page)"
+                            : "(Item will be hidden from Buy/Purchase page)"}
+                        </span>
+                      </div>
+                    </div>
+
                     <div className="mt-4 flex justify-end gap-4">
                       <button
                         type="button"
@@ -273,7 +335,10 @@ function Inventory_Registration() {
                       >
                         Reset
                       </button>
-                      <button type="submit" className="bg-green-500 text-white px-4 py-2 rounded">
+                      <button
+                        type="submit"
+                        className="bg-green-500 text-white px-4 py-2 rounded"
+                      >
                         <i className="bi bi-save"></i>
                         <span className="px-3">Submit Record</span>
                       </button>
@@ -286,28 +351,27 @@ function Inventory_Registration() {
 
           {/* Success/Error Modal (kept from previous iteration) */}
           {isModalOpen && (
-              <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-[9999] flex justify-center items-center">
-                  <div className="bg-white p-6 rounded-lg shadow-xl w-96">
-                      <h3 className={`text-lg leading-6 font-medium ${isSuccessModal ? 'text-green-600' : 'text-red-600'}`}>
-                          {modalTitle}
-                      </h3>
-                      <div className="mt-2">
-                          <p className="text-sm text-gray-500">
-                              {modalMessage}
-                          </p>
-                      </div>
-                      <div className="mt-4 flex justify-end">
-                          <button
-                              onClick={closeModal}
-                              className="px-4 py-2 bg-blue-500 text-white text-base font-medium rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-                          >
-                              Close
-                          </button>
-                      </div>
-                  </div>
+            <div className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-[9999] flex justify-center items-center">
+              <div className="bg-white p-6 rounded-lg shadow-xl w-96">
+                <h3
+                  className={`text-lg leading-6 font-medium ${isSuccessModal ? "text-green-600" : "text-red-600"}`}
+                >
+                  {modalTitle}
+                </h3>
+                <div className="mt-2">
+                  <p className="text-sm text-gray-500">{modalMessage}</p>
+                </div>
+                <div className="mt-4 flex justify-end">
+                  <button
+                    onClick={closeModal}
+                    className="px-4 py-2 bg-blue-500 text-white text-base font-medium rounded-md shadow-sm hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                  >
+                    Close
+                  </button>
+                </div>
               </div>
+            </div>
           )}
-
         </div>
       </div>
     </>
